@@ -11,7 +11,7 @@ def _clamp(x: float, lo: float, hi: float) -> float:
     ----------
     x : float
         Value to be clamped.
-    lo : float 
+    lo : float
         Minimum value.
     hi : float
         Maximum value.

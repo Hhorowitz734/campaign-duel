@@ -4,12 +4,14 @@ Model for a US State.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from math import fsum
-from typing import Dict, List, Mapping, Optional
+
+from campaignduel.utils.clamp import _clamp
 
 from .axis import Axis
-from campaignduel.utils.clamp import _clamp
+
 
 @dataclass(slots=True)
 class State:
@@ -32,29 +34,27 @@ class State:
     Number of electoral votes.
     """
 
-    axes: List[Axis]
+    axes: list[Axis]
     """
     Ordered axes on which voters ideology is decided.
     """
 
-    electorate_vec: List[float]
+    electorate_vec: list[float]
     """
     Vector of electorate views.
     """
 
     def __post_init__(self) -> None:
         """
-        Ensures valid state.
+        Ensure valid state.
         """
         if not self.name:
-            raise ValueError(
-                "State name must not be empty."
-            )
+            raise ValueError("State name must not be empty.")
 
         if len(self.axes) != len(self.electorate_vec):
             raise ValueError(
-                    f"Axes and electoral_vec must have same len for state: {self.name}"
-                    )
+                f"Axes and electoral_vec must have same len for state: {self.name}"
+            )
 
     @classmethod
     def from_axes_dict(
@@ -63,11 +63,11 @@ class State:
         name: str,
         population: int,
         electoral_votes: int,
-        axes: list[Axes],
-        values: Mapping[Axis | float],
+        axes: list[Axis],
+        values: Mapping[Axis, float],
         axis_min: float = -1.0,
         axis_max: float = 1.0,
-        ) -> "State":
+    ) -> State:
         """
         Construct a State using a mapping of axis values.
 
@@ -92,9 +92,7 @@ class State:
             Representation of US state.
         """
         if axis_min >= axis_max:
-            raise ValueError(
-                "axis_min must be strictly greater than axis_max"
-            )
+            raise ValueError("axis_min must be strictly greater than axis_max")
 
         missing = [ax for ax in axes if ax not in values]
         if missing:
@@ -103,20 +101,17 @@ class State:
                 + ", ".join(ax.value for ax in missing)
             )
 
-        vec = [
-            _clamp(float(values[ax]), axis_min, axis_max)
-            for ax in axes
-        ]
+        vec = [_clamp(float(values[ax]), axis_min, axis_max) for ax in axes]
 
         return cls(
             name=name,
+            population=population,
             electoral_votes=electoral_votes,
             axes=list(axes),
             electorate_vec=vec,
-            bias=float(bias),
         )
 
-    def axis_values(self) -> Dict[Axis, float]:
+    def axis_values(self) -> dict[Axis, float]:
         """
         Return values for attitudes for axes.
 
@@ -126,16 +121,13 @@ class State:
             Mapping of Axis to attitude score.
         """
         return {
-            ax : float(v) for ax, v in zip(self.axes, self.electorate_vec)
+            ax: float(v) for ax, v in zip(self.axes, self.electorate_vec, strict=False)
         }
 
-    def dot(
-        self,
-        candidate_vec: List[float]
-    ) -> float:
+    def dot(self, candidate_vec: list[float]) -> float:
         """
         Dot product between state and candidate values.
-        
+
         Parameters
         ----------
         candidate_vec : List[float]
@@ -147,10 +139,10 @@ class State:
             Dot product of candidate and state vecs.
         """
         if len(candidate_vec) != len(self.electorate_vec):
-            raise ValueError(
-                "candidate_vec must match electorate_vec"
-            )
-        return fsum(a * b for a,b in zip(self.electorate_vec, candidate_vec))
+            raise ValueError("candidate_vec must match electorate_vec")
+        return fsum(
+            a * b for a, b in zip(self.electorate_vec, candidate_vec, strict=False)
+        )
 
     def clamp_electorate(
         self,
@@ -169,9 +161,5 @@ class State:
             Maximum value for axes attitudes.
         """
         self.electorate_vec = [
-            _clamp(
-                float(v),
-                axis_min,
-                axis_max
-            ) for v in self.electorate_vec
+            _clamp(float(v), axis_min, axis_max) for v in self.electorate_vec
         ]

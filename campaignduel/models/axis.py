@@ -21,7 +21,7 @@ class Axis(StrEnum):
     FISCAL = "fiscal"
 
     @classmethod
-    def ordered_default(cls) -> list["Axis"]:
+    def ordered_default(cls) -> list[Axis]:
         """
         Return canonical ordering for vector consistency.
 
@@ -32,5 +32,5 @@ class Axis(StrEnum):
         """
         return [
             cls.SOCIAL,
-            cls.FISCAL, 
+            cls.FISCAL,
         ]
